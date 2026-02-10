@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multilingual Form Assistant - Fill Forms in Native Language</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 900px;
+            overflow: hidden;
+            min-height: 600px;
+        }
+
+        .step {
+            display: none;
+            padding: 40px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 2.2em;
+        }
+
+        h2 {
+            color: #555;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .language-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .language-btn {
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.1em;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100px;
+        }
+
+        .language-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .language-btn.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .upload-area {
+            border: 3px dashed #ccc;
+            border-radius: 12px;
+            padding: 60px 20px;
+            text-align: center;
+            margin: 30px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .upload-area.active {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.05);
+        }
+
+        .form-preview {
+            width: 100%;
+            max-width: 400px;
+            margin: 20px auto;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .form-preview img {
+            width: 100%;
+            height: auto;
+        }
+
+        .question-container {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .question-text {
+            font-size: 1.8em;
+            margin-bottom: 25px;
+            color: #333;
+            text-align: center;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.4;
+            font-family: inherit;
+            direction: ltr;
+        }
+
+        .audio-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .audio-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: transform 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .audio-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .audio-btn:active {
+            transform: scale(0.98);
+        }
+
+        .voice-status {
+            text-align: center;
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .voice-status.recording {
+            background: #ffebee;
+            color: #f44336;
+            animation: pulse 1.5s infinite;
+        }
+
+        .voice-status.processing {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+
+        .voice-status.success {
+            background: #e8f5e9;
+            color: #4CAF50;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .answer-display {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            min-height: 60px;
+            font-size: 1.4em;
+            color: #333;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.2);
+            font-family: inherit;
+            direction: ltr;
+            line-height: 1.4;
+        }
+
+        .progress-container {
+            margin: 30px 0;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+        }
+
+        .nav-btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+
+        .filled-form-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 30px auto;
+            border: 3px solid #667eea;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .filled-form-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .answer-overlay {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        .answer-text {
+            position: absolute;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.3em;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
+            transform: translate(-50%, -50%);
+            max-width: 200px;
+            word-wrap: break-word;
+            text-align: center;
+            line-height: 1.4;
+            font-family: inherit;
+            direction: ltr;
+        }
+
+        .download-btn {
+            display: block;
+            margin: 30px auto;
+            padding: 18px 50px;
+            background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.2em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.5);
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0 40px;
+        }
+
+        .step-dot {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+
+        .step-dot.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .step-dot.completed {
+            background: #4CAF50;
+            color: white;
+        }
+
+        /* Language-specific styles */
+        .hindi-text { font-family: 'Noto Sans Devanagari', sans-serif; direction: ltr; }
+        .bengali-text { font-family: 'Noto Sans Bengali', sans-serif; direction: ltr; }
+        .telugu-text { font-family: 'Noto Sans Telugu', sans-serif; direction: ltr; }
+        .tamil-text { font-family: 'Noto Sans Tamil', sans-serif; direction: ltr; }
+        .marathi-text { font-family: 'Noto Sans Devanagari', sans-serif; direction: ltr; }
+        .gujarati-text { font-family: 'Noto Sans Gujarati', sans-serif; direction: ltr; }
+        .kannada-text { font-family: 'Noto Sans Kannada', sans-serif; direction: ltr; }
+        .malayalam-text { font-family: 'Noto Sans Malayalam', sans-serif; direction: ltr; }
+        .odia-text { font-family: 'Noto Sans Oriya', sans-serif; direction: ltr; }
+        .punjabi-text { font-family: 'Noto Sans Gurmukhi', sans-serif; direction: ltr; }
+        .assamese-text { font-family: 'Noto Sans Bengali', sans-serif; direction: ltr; }
+        .urdu-text { font-family: 'Noto Sans Arabic', sans-serif; direction: rtl; }
+
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 15px;
+                margin: 10px;
+            }
+            
+            .step {
+                padding: 20px;
+            }
+            
+            .language-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .audio-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .audio-btn, .nav-btn {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .navigation {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .question-text, .answer-display {
+                font-size: 1.5em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .language-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .language-btn {
+                min-height: 80px;
+                padding: 15px;
+            }
+            
+            .question-text, .answer-display {
+                font-size: 1.3em;
+            }
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Oriya:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Step 1: Language Selection -->
+        <div class="step active" id="step1">
+            <h1>🇮🇳 अपनी भाषा चुनें / Select Your Language</h1>
+            <h2>Choose your native Indian language</h2>
+            
+            <div class="step-indicator">
+                <div class="step-dot active">1</div>
+                <div class="step-dot">2</div>
+                <div class="step-dot">3</div>
+                <div class="step-dot">4</div>
+            </div>
+            
+            <div class="language-grid">
+                <button class="language-btn" data-lang="hi" data-name="Hindi">
+                    <span class="hindi-text" style="font-size: 1.8em">हिंदी</span>
+                    <span>Hindi</span>
+                </button>
+                <button class="language-btn" data-lang="bn" data-name="Bengali">
+                    <span class="bengali-text" style="font-size: 1.8em">বাংলা</span>
+                    <span>Bengali</span>
+                </button>
+                <button class="language-btn" data-lang="te" data-name="Telugu">
+                    <span class="telugu-text" style="font-size: 1.8em">తెలుగు</span>
+                    <span>Telugu</span>
+                </button>
+                <button class="language-btn" data-lang="mr" data-name="Marathi">
+                    <span class="marathi-text" style="font-size: 1.8em">मराठी</span>
+                    <span>Marathi</span>
+                </button>
+                <button class="language-btn" data-lang="ta" data-name="Tamil">
+                    <span class="tamil-text" style="font-size: 1.8em">தமிழ்</span>
+                    <span>Tamil</span>
+                </button>
+                <button class="language-btn" data-lang="ur" data-name="Urdu">
+                    <span class="urdu-text" style="font-size: 1.8em">اردو</span>
+                    <span>Urdu</span>
+                </button>
+                <button class="language-btn" data-lang="gu" data-name="Gujarati">
+                    <span class="gujarati-text" style="font-size: 1.8em">ગુજરાતી</span>
+                    <span>Gujarati</span>
+                </button>
+                <button class="language-btn" data-lang="kn" data-name="Kannada">
+                    <span class="kannada-text" style="font-size: 1.8em">ಕನ್ನಡ</span>
+                    <span>Kannada</span>
+                </button>
+                <button class="language-btn" data-lang="ml" data-name="Malayalam">
+                    <span class="malayalam-text" style="font-size: 1.8em">മലയാളം</span>
+                    <span>Malayalam</span>
+                </button>
+                <button class="language-btn" data-lang="or" data-name="Odia">
+                    <span class="odia-text" style="font-size: 1.8em">ଓଡିଆ</span>
+                    <span>Odia</span>
+                </button>
+                <button class="language-btn" data-lang="pa" data-name="Punjabi">
+                    <span class="punjabi-text" style="font-size: 1.8em">ਪੰਜਾਬੀ</span>
+                    <span>Punjabi</span>
+                </button>
+                <button class="language-btn" data-lang="as" data-name="Assamese">
+                    <span class="assamese-text" style="font-size: 1.8em">অসমীয়া</span>
+                    <span>Assamese</span>
+                </button>
+            </div>
+            
+            <div class="navigation">
+                <button class="nav-btn btn-secondary" disabled>← पिछला / Previous</button>
+                <button class="nav-btn btn-primary" id="nextStep1" disabled>अगला → / Next →</button>
+            </div>
+        </div>
+
+        <!-- Step 2: Upload Form -->
+        <div class="step" id="step2">
+            <h1 id="step2Title">📄 फॉर्म अपलोड करें / Upload Form</h1>
+            <h2>Upload an image of the form you want to fill</h2>
+            
+            <div class="step-indicator">
+                <div class="step-dot completed">1</div>
+                <div class="step-dot active">2</div>
+                <div class="step-dot">3</div>
+                <div class="step-dot">4</div>
+            </div>
+            
+            <div class="upload-area" id="uploadArea">
+                <div style="font-size: 4em">📁</div>
+                <h3 style="margin: 20px 0 10px;">Click or Drop Form Image Here</h3>
+                <p style="color: #666;">Supported: JPG, PNG, PDF, WEBP</p>
+                <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.pdf,.webp" style="display: none;">
+            </div>
+            
+            <div class="form-preview" id="formPreview">
+                <img id="previewImage" alt="Form Preview">
+            </div>
+            
+            <div class="navigation">
+                <button class="nav-btn btn-secondary" onclick="prevStep(2)">← पिछला / Previous</button>
+                <button class="nav-btn btn-primary" id="nextStep2" disabled>अगला → / Next →</button>
+            </div>
+        </div>
+
+        <!-- Step 3: Voice Questions & Answers -->
+        <div class="step" id="step3">
+            <h1 id="step3Title">🎤 सवालों के जवाब दें / Answer Questions</h1>
+            <h2 id="step3Subtitle">Listen and respond in your selected language</h2>
+            
+            <div class="step-indicator">
+                <div class="step-dot completed">1</div>
+                <div class="step-dot completed">2</div>
+                <div class="step-dot active">3</div>
+                <div class="step-dot">4</div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress" id="questionProgress"></div>
+                </div>
+                <div class="progress-text" id="progressText">Question 1 of 5</div>
+            </div>
+            
+            <div class="question-container">
+                <div class="question-text" id="currentQuestion">
+                    What is your full name?
+                </div>
+                
+                <div class="audio-controls">
+                    <button class="audio-btn" id="playQuestionBtn">
+                        <span>▶️</span> सुनें / Listen
+                    </button>
+                    <button class="audio-btn" id="recordBtn">
+                        <span>🎤</span> रिकॉर्ड करें / Record
+                    </button>
+                </div>
+                
+                <div class="voice-status" id="voiceStatus">
+                    जवाब रिकॉर्ड करने के लिए तैयार / Ready to record answer
+                </div>
+                
+                <div class="answer-display" id="answerDisplay">
+                    आपका जवाब यहाँ दिखाई देगा / Your answer will appear here...
+                </div>
+            </div>
+            
+            <div class="navigation">
+                <button class="nav-btn btn-secondary" onclick="prevStep(3)">← पिछला / Previous</button>
+                <button class="nav-btn btn-primary" id="nextQuestionBtn">अगला सवाल → / Next Question →</button>
+            </div>
+        </div>
+
+        <!-- Step 4: Filled Form Preview -->
+        <div class="step" id="step4">
+            <h1 id="step4Title">✅ फॉर्म पूरा हुआ / Form Completed!</h1>
+            <h2 id="step4Subtitle">Your answers have been filled in the original form</h2>
+            
+            <div class="step-indicator">
+                <div class="step-dot completed">1</div>
+                <div class="step-dot completed">2</div>
+                <div class="step-dot completed">3</div>
+                <div class="step-dot active">4</div>
+            </div>
+            
+            <div class="filled-form-container" id="filledFormContainer">
+                <img id="filledFormImage" alt="Filled Form">
+                <!-- Answer overlays will be added here dynamically -->
+            </div>
+            
+            <button class="download-btn" id="downloadBtn">
+                📥 फॉर्म डाउनलोड करें / Download Form
+            </button>
+            
+            <div class="navigation" style="justify-content: center;">
+                <button class="nav-btn btn-primary" onclick="resetApp()">
+                    🔄 नया फॉर्म भरें / Fill Another Form
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application State
+        const state = {
+            selectedLanguage: null,
+            selectedLanguageName: '',
+            selectedLanguageClass: '',
+            formImage: null,
+            formImageDataUrl: null,
+            formFields: [],
+            currentQuestionIndex: 0,
+            answers: {},
+            isRecording: false,
+            recognition: null,
+            questionCoords: {}
+        };
+
+        // Form field positions (simulated - in real app, would use OCR)
+        const formFieldTemplates = {
+            'basic': [
+                { id: 'name', question: 'What is your full name?', x: 50, y: 150, width: 200, height: 30 },
+                { id: 'age', question: 'What is your age?', x: 50, y: 200, width: 100, height: 30 },
+                { id: 'address', question: 'What is your address?', x: 50, y: 250, width: 300, height: 60 },
+                { id: 'phone', question: 'What is your phone number?', x: 50, y: 330, width: 200, height: 30 },
+                { id: 'email', question: 'What is your email address?', x: 50, y: 380, width: 250, height: 30 }
+            ],
+            'application': [
+                { id: 'applicant_name', question: 'Applicant full name?', x: 100, y: 120, width: 250, height: 30 },
+                { id: 'father_name', question: "Father's name?", x: 100, y: 170, width: 250, height: 30 },
+                { id: 'dob', question: 'Date of birth?', x: 100, y: 220, width: 150, height: 30 },
+                { id: 'qualification', question: 'Highest qualification?', x: 100, y: 270, width: 200, height: 30 },
+                { id: 'experience', question: 'Years of experience?', x: 100, y: 320, width: 100, height: 30 }
+            ]
+        };
+
+        // Language translations for all content
+        const languageTranslations = {
+            'hi': {
+                languageName: 'हिंदी',
+                step1Title: '🇮🇳 अपनी भाषा चुनें',
+                step2Title: '📄 फॉर्म अपलोड करें',
+                step3Title: '🎤 सवालों के जवाब दें',
+                step4Title: '✅ फॉर्म पूरा हुआ',
+                step4Subtitle: 'आपके जवाब मूल फॉर्म में भर दिए गए हैं',
+                previous: 'पिछला',
+                next: 'अगला',
+                nextQuestion: 'अगला सवाल',
+                finish: 'खत्म करें',
+                listen: 'सुनें',
+                record: 'रिकॉर्ड करें',
+                stop: 'रोकें',
+                readyToRecord: 'जवाब रिकॉर्ड करने के लिए तैयार',
+                listening: 'सुन रहा हूँ... बोलिए',
+                recorded: 'जवाब रिकॉर्ड हो गया!',
+                error: 'गलती हुई',
+                playing: 'सवाल बज रहा है...',
+                uploadForm: 'फॉर्म अपलोड करें',
+                formUploaded: 'फॉर्म अपलोड हो गया!',
+                downloadForm: 'फॉर्म डाउनलोड करें',
+                fillAnother: 'नया फॉर्म भरें',
+                
+                // Questions
+                'What is your full name?': 'आपका पूरा नाम क्या है?',
+                'What is your age?': 'आपकी उम्र क्या है?',
+                'What is your address?': 'आपका पता क्या है?',
+                'What is your phone number?': 'आपका फोन नंबर क्या है?',
+                'What is your email address?': 'आपका ईमेल पता क्या है?',
+                'Applicant full name?': 'आवेदक का पूरा नाम?',
+                "Father's name?": 'पिता का नाम?',
+                'Date of birth?': 'जन्म तिथि?',
+                'Highest qualification?': 'उच्चतम योग्यता?',
+                'Years of experience?': 'कितने साल का अनुभव?',
+                
+                // UI text
+                'Your answer will appear here...': 'आपका जवाब यहाँ दिखाई देगा...',
+                'Question $1 of $2': 'सवाल $1, कुल $2 में से',
+                'Click or Drop Form Image Here': 'फॉर्म की तस्वीर यहाँ क्लिक करें या ड्रॉप करें',
+                'Form Uploaded Successfully!': 'फॉर्म सफलतापूर्वक अपलोड हो गया!'
+            },
+            'bn': {
+                languageName: 'বাংলা',
+                step1Title: '🇮🇳 আপনার ভাষা নির্বাচন করুন',
+                step2Title: '📄 ফর্ম আপলোড করুন',
+                step3Title: '🎤 প্রশ্নের উত্তর দিন',
+                step4Title: '✅ ফর্ম সম্পূর্ণ হয়েছে',
+                step4Subtitle: 'আপনার উত্তর মূল ফর্মে পূরণ করা হয়েছে',
+                previous: 'পূর্ববর্তী',
+                next: 'পরবর্তী',
+                nextQuestion: 'পরবর্তী প্রশ্ন',
+                finish: 'শেষ করুন',
+                listen: 'শুনুন',
+                record: 'রেকর্ড করুন',
+                stop: 'বন্ধ করুন',
+                readyToRecord: 'উত্তর রেকর্ড করার জন্য প্রস্তুত',
+                listening: 'শুনছি... বলুন',
+                recorded: 'উত্তর রেকর্ড করা হয়েছে!',
+                error: 'ত্রুটি হয়েছে',
+                playing: 'প্রশ্ন বাজানো হচ্ছে...',
+                uploadForm: 'ফর্ম আপলোড করুন',
+                formUploaded: 'ফর্ম সফলভাবে আপলোড হয়েছে!',
+                downloadForm: 'ফর্ম ডাউনলোড করুন',
+                fillAnother: 'আরেকটি ফর্ম পূরণ করুন',
+                
+                'What is your full name?': 'আপনার সম্পূর্ণ নাম কী?',
+                'What is your age?': 'আপনার বয়স কত?',
+                'What is your address?': 'আপনার ঠিকানা কী?',
+                'What is your phone number?': 'আপনার ফোন নম্বর কী?',
+                'What is your email address?': 'আপনার ইমেল ঠিকানা কী?',
+                'Applicant full name?': 'আবেদনকারীর সম্পূর্ণ নাম?',
+                "Father's name?": 'পিতার নাম?',
+                'Date of birth?': 'জন্ম তারিখ?',
+                'Highest qualification?': 'সর্বোচ্চ যোগ্যতা?',
+                'Years of experience?': 'কত বছরের অভিজ্ঞতা?',
+                
+                'Your answer will appear here...': 'আপনার উত্তর এখানে দেখা যাবে...',
+                'Question $1 of $2': 'প্রশ্ন $1, মোট $2 এর মধ্যে',
+                'Click or Drop Form Image Here': 'ফর্মের ছবি এখানে ক্লিক করুন বা ড্রপ করুন',
+                'Form Uploaded Successfully!': 'ফর্ম সফলভাবে আপলোড হয়েছে!'
+            },
+            'te': {
+                languageName: 'తెలుగు',
+                step1Title: '🇮🇳 మీ భాషను ఎంచుకోండి',
+                step2Title: '📄 ఫారం అప్లోడ్ చేయండి',
+                step3Title: '🎤 ప్రశ్నలకు సమాధానం ఇవ్వండి',
+                step4Title: '✅ ఫారం పూర్తయింది',
+                step4Subtitle: 'మీ సమాధానాలు అసలు ఫారంలో పూరించబడ్డాయి',
+                previous: 'మునుపటి',
+                next: 'తర్వాత',
+                nextQuestion: 'తర్వాతి ప్రశ్న',
+                finish: 'పూర్తి చేయండి',
+                listen: 'వినండి',
+                record: 'రికార్డ్ చేయండి',
+                stop: 'నిలిపివేయి',
+                readyToRecord: 'సమాధానం రికార్డ్ చేయడానికి సిద్ధంగా ఉన్నారు',
+                listening: 'వింటున్నాను... మాట్లాడండి',
+                recorded: 'సమాధానం రికార్డ్ చేయబడింది!',
+                error: 'పొరపాటు జరిగింది',
+                playing: 'ప్రశ్న ప్లే అవుతోంది...',
+                uploadForm: 'ఫారం అప్లోడ్ చేయండి',
+                formUploaded: 'ఫారం విజయవంతంగా అప్లోడ్ చేయబడింది!',
+                downloadForm: 'ఫారం డౌన్లోడ్ చేయండి',
+                fillAnother: 'మరొక ఫారం పూరించండి',
+                
+                'What is your full name?': 'మీ పూర్తి పేరు ఏమిటి?',
+                'What is your age?': 'మీ వయస్సు ఎంత?',
+                'What is your address?': 'మీ చిరునామా ఏమిటి?',
+                'What is your phone number?': 'మీ ఫోన్ నంబర్ ఏమిటి?',
+                'What is your email address?': 'మీ ఇమెయిల్ చిరునామా ఏమిటి?',
+                'Applicant full name?': 'దరఖాస్తుదారు పూర్తి పేరు?',
+                "Father's name?": 'తండ్రి పేరు?',
+                'Date of birth?': 'పుట్టిన తేదీ?',
+                'Highest qualification?': 'అత్యధిక యోగ్యత?',
+                'Years of experience?': 'ఎన్ని సంవత్సరాల అనుభవం?',
+                
+                'Your answer will appear here...': 'మీ సమాధానం ఇక్కడ కనిపిస్తుంది...',
+                'Question $1 of $2': 'ప్రశ్న $1, మొత్తం $2 లో',
+                'Click or Drop Form Image Here': 'ఫారం చిత్రాన్ని ఇక్కడ క్లిక్ చేయండి లేదా డ్రాప్ చేయండి',
+                'Form Uploaded Successfully!': 'ఫారం విజయవంతంగా అప్లోడ్ చేయబడింది!'
+            },
+            'ta': {
+                languageName: 'தமிழ்',
+                step1Title: '🇮🇳 உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்',
+                step2Title: '📄 படிவம் பதிவேற்றவும்',
+                step3Title: '🎤 கேள்விகளுக்கு பதிலளிக்கவும்',
+                step4Title: '✅ படிவம் முடிந்தது',
+                step4Subtitle: 'உங்கள் பதில்கள் அசல் படிவத்தில் நிரப்பப்பட்டுள்ளன',
+                previous: 'முந்தைய',
+                next: 'அடுத்தது',
+                nextQuestion: 'அடுத்த கேள்வி',
+                finish: 'முடிக்கவும்',
+                listen: 'கேளுங்கள்',
+                record: 'பதிவு செய்யுங்கள்',
+                stop: 'நிறுத்து',
+                readyToRecord: 'பதிலைப் பதிவு செய்ய தயார்',
+                listening: 'கேட்டுக்கொண்டிருக்கிறேன்... பேசுங்கள்',
+                recorded: 'பதில் பதிவு செய்யப்பட்டது!',
+                error: 'பிழை ஏற்பட்டது',
+                playing: 'கேள்வி இயங்குகிறது...',
+                uploadForm: 'படிவம் பதிவேற்றவும்',
+                formUploaded: 'படிவம் வெற்றிகரமாக பதிவேற்றப்பட்டது!',
+                downloadForm: 'படிவம் பதிவிறக்கவும்',
+                fillAnother: 'மற்றொரு படிவத்தை நிரப்பவும்',
+                
+                'What is your full name?': 'உங்கள் முழுப் பெயர் என்ன?',
+                'What is your age?': 'உங்கள் வயது என்ன?',
+                'What is your address?': 'உங்கள் முகவரி என்ன?',
+                'What is your phone number?': 'உங்கள் தொலைபேசி எண் என்ன?',
+                'What is your email address?': 'உங்கள் மின்னஞ்சல் முகவரி என்ன?',
+                'Applicant full name?': 'விண்ணப்பதாரர் முழுப் பெயர்?',
+                "Father's name?": 'தந்தையின் பெயர்?',
+                'Date of birth?': 'பிறந்த தேதி?',
+                'Highest qualification?': 'அதிகபட்ச தகுதி?',
+                'Years of experience?': 'எத்தனை வருட அனுபவம்?',
+                
+                'Your answer will appear here...': 'உங்கள் பதில் இங்கே காண்பிக்கப்படும்...',
+                'Question $1 of $2': 'கேள்வி $1, மொத்தம் $2 இல்',
+                'Click or Drop Form Image Here': 'படிவப் படத்தை இங்கே கிளிக் செய்யவும் அல்லது விடவும்',
+                'Form Uploaded Successfully!': 'படிவம் வெற்றிகரமாக பதிவேற்றப்பட்டது!'
+            },
+            'mr': {
+                languageName: 'मराठी',
+                step1Title: '🇮🇳 आपली भाषा निवडा',
+                step2Title: '📄 फॉर्म अपलोड करा',
+                step3Title: '🎤 प्रश्नांची उत्तरे द्या',
+                step4Title: '✅ फॉर्म पूर्ण झाले',
+                step4Subtitle: 'तुमची उत्तरे मूळ फॉर्ममध्ये भरली आहेत',
+                previous: 'मागील',
+                next: 'पुढील',
+                nextQuestion: 'पुढील प्रश्न',
+                finish: 'समाप्त करा',
+                listen: 'ऐका',
+                record: 'रेकॉर्ड करा',
+                stop: 'थांबवा',
+                readyToRecord: 'उत्तर रेकॉर्ड करण्यासाठी तयार',
+                listening: 'ऐकत आहे... बोला',
+                recorded: 'उत्तर रेकॉर्ड केले गेले!',
+                error: 'त्रुटी आली',
+                playing: 'प्रश्न प्ले होत आहे...',
+                uploadForm: 'फॉर्म अपलोड करा',
+                formUploaded: 'फॉर्म यशस्वीरित्या अपलोड केले गेले!',
+                downloadForm: 'फॉर्म डाउनलोड करा',
+                fillAnother: 'दुसरा फॉर्म भरा',
+                
+                'What is your full name?': 'तुमचे पूर्ण नाव काय आहे?',
+                'What is your age?': 'तुमचे वय किती आहे?',
+                'What is your address?': 'तुमचा पत्ता काय आहे?',
+                'What is your phone number?': 'तुमचा फोन नंबर काय आहे?',
+                'What is your email address?': 'तुमचा ईमेल पत्ता काय आहे?',
+                'Applicant full name?': 'अर्जदाराचे पूर्ण नाव?',
+                "Father's name?": 'वडिलांचे नाव?',
+                'Date of birth?': 'जन्मतारीख?',
+                'Highest qualification?': 'सर्वोच्च पात्रता?',
+                'Years of experience?': 'किती वर्षांचा अनुभव?',
+                
+                'Your answer will appear here...': 'तुमचे उत्तर येथे दिसेल...',
+                'Question $1 of $2': 'प्रश्न $1, एकूण $2 पैकी',
+                'Click or Drop Form Image Here': 'फॉर्मची प्रतिमा येथे क्लिक करा किंवा ड्रॉप करा',
+                'Form Uploaded Successfully!': 'फॉर्म यशस्वीरित्या अपलोड केले गेले!'
+            }
+        };
+
+        // Default translations for other languages
+        const defaultTranslations = {
+            languageName: '',
+            step1Title: '🇮🇳 Select Your Language',
+            step2Title: '📄 Upload Form',
+            step3Title: '🎤 Answer Questions',
+            step4Title: '✅ Form Completed!',
+            step4Subtitle: 'Your answers have been filled in the original form',
+            previous: 'Previous',
+            next: 'Next',
+            nextQuestion: 'Next Question',
+            finish: 'Finish',
+            listen: 'Listen',
+            record: 'Record',
+            stop: 'Stop',
+            readyToRecord: 'Ready to record answer',
+            listening: 'Listening... Speak now',
+            recorded: 'Answer recorded successfully!',
+            error: 'Error',
+            playing: 'Playing question...',
+            uploadForm: 'Upload Form',
+            formUploaded: 'Form Uploaded Successfully!',
+            downloadForm: 'Download Form',
+            fillAnother: 'Fill Another Form',
+            
+            'Your answer will appear here...': 'Your answer will appear here...',
+            'Question $1 of $2': 'Question $1 of $2',
+            'Click or Drop Form Image Here': 'Click or Drop Form Image Here',
+            'Form Uploaded Successfully!': 'Form Uploaded Successfully!'
+        };
+
+        // Initialize app
+        function initApp() {
+            setupLanguageSelection();
+            setupFileUpload();
+            setupSpeechRecognition();
+            updateStepIndicators();
+        }
+
+        // Language selection
+        function setupLanguageSelection() {
+            const languageBtns = document.querySelectorAll('.language-btn');
+            const nextBtn = document.getElementById('nextStep1');
+            
+            languageBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Remove selection from all buttons
+                    languageBtns.forEach(b => b.classList.remove('selected'));
+                    
+                    // Add selection to clicked button
+                    this.classList.add('selected');
+                    
+                    // Update state
+                    state.selectedLanguage = this.dataset.lang;
+                    state.selectedLanguageName = this.dataset.name;
+                    state.selectedLanguageClass = this.dataset.lang + '-text';
+                    
+                    // Enable next button
+                    nextBtn.disabled = false;
+                    
+                    // Update UI with selected language
+                    updateUILanguage();
+                });
+            });
+            
+            nextBtn.addEventListener('click', () => goToStep(2));
+        }
+
+        // Update UI with selected language
+        function updateUILanguage() {
+            const lang = state.selectedLanguage;
+            const translations = languageTranslations[lang] || defaultTranslations;
+            
+            // Update titles
+            document.getElementById('step2Title').textContent = translations.step2Title;
+            document.getElementById('step3Title').textContent = translations.step3Title;
+            document.getElementById('step4Title').textContent = translations.step4Title;
+            document.getElementById('step4Subtitle').textContent = translations.step4Subtitle;
+            
+            // Update navigation buttons
+            document.querySelectorAll('.nav-btn.btn-secondary').forEach(btn => {
+                if (btn.textContent.includes('Previous')) {
+                    btn.textContent = `← ${translations.previous}`;
+                }
+            });
+            
+            // Update step 3 buttons
+            const playBtn = document.getElementById('playQuestionBtn');
+            const recordBtn = document.getElementById('recordBtn');
+            const nextBtn = document.getElementById('nextQuestionBtn');
+            
+            if (playBtn) playBtn.innerHTML = `<span>▶️</span> ${translations.listen}`;
+            if (recordBtn) recordBtn.innerHTML = `<span>🎤</span> ${translations.record}`;
+            if (nextBtn) nextBtn.textContent = `${translations.nextQuestion} →`;
+            
+            // Update voice status
+            const voiceStatus = document.getElementById('voiceStatus');
+            if (voiceStatus) voiceStatus.textContent = translations.readyToRecord;
+            
+            // Update answer display placeholder
+            const answerDisplay = document.getElementById('answerDisplay');
+            if (answerDisplay && !state.answers[state.formFields[state.currentQuestionIndex]?.id]) {
+                answerDisplay.textContent = translations['Your answer will appear here...'];
+            }
+            
+            // Apply language class to text elements
+            document.querySelectorAll('.question-text, .answer-display').forEach(el => {
+                el.className = el.className.replace(/\b\w+-text\b/g, '');
+                el.classList.add(state.selectedLanguageClass);
+                
+                // Set direction for RTL languages
+                if (lang === 'ur') {
+                    el.style.direction = 'rtl';
+                } else {
+                    el.style.direction = 'ltr';
+                }
+            });
+            
+            // Update current question if we're on step 3
+            if (document.getElementById('step3').classList.contains('active') && state.formFields.length > 0) {
+                setupQuestion(state.currentQuestionIndex);
+            }
+        }
+
+        // File upload setup
+        function setupFileUpload() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const nextBtn = document.getElementById('nextStep2');
+            
+            uploadArea.addEventListener('click', () => fileInput.click());
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('active');
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('active');
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('active');
+                const file = e.dataTransfer.files[0];
+                handleFileUpload(file);
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                handleFileUpload(file);
+            });
+            
+            nextBtn.addEventListener('click', () => {
+                if (state.formImage) {
+                    setupFormFields();
+                    goToStep(3);
+                }
+            });
+        }
+
+        // Handle file upload
+        function handleFileUpload(file) {
+            if (!file) return;
+            
+            if (!file.type.match('image.*') && file.type !== 'application/pdf') {
+                alert('Please upload an image file (JPG, PNG, WEBP) or PDF');
+                return;
+            }
+            
+            state.formImage = file;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                state.formImageDataUrl = e.target.result;
+                
+                // Show preview
+                const preview = document.getElementById('previewImage');
+                const previewContainer = document.getElementById('formPreview');
+                
+                preview.src = state.formImageDataUrl;
+                previewContainer.style.display = 'block';
+                
+                // Update upload area with translated message
+                const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+                document.getElementById('uploadArea').innerHTML = `
+                    <div style="font-size: 4em">✅</div>
+                    <h3 style="margin: 20px 0 10px; color: #4CAF50;">${translations.formUploaded}</h3>
+                    <p style="color: #666;">${file.name} (${Math.round(file.size / 1024)}KB)</p>
+                `;
+                
+                // Enable next button
+                document.getElementById('nextStep2').disabled = false;
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        // Setup form fields based on uploaded form
+        function setupFormFields() {
+            // In a real app, this would use OCR to detect form fields
+            // For demo, we'll use a template based on form type
+            const formType = state.formImage.name.toLowerCase().includes('application') ? 'application' : 'basic';
+            state.formFields = [...formFieldTemplates[formType]];
+            
+            // Initialize answers
+            state.formFields.forEach(field => {
+                state.answers[field.id] = '';
+            });
+            
+            // Setup question coordinates for overlay
+            state.formFields.forEach((field, index) => {
+                state.questionCoords[field.id] = {
+                    x: field.x + field.width / 2,
+                    y: field.y + field.height / 2
+                };
+            });
+            
+            // Setup first question
+            setupQuestion(0);
+        }
+
+        // Setup question
+        function setupQuestion(index) {
+            state.currentQuestionIndex = index;
+            const field = state.formFields[index];
+            
+            // Get translated question
+            let question = field.question;
+            if (state.selectedLanguage && languageTranslations[state.selectedLanguage]) {
+                question = languageTranslations[state.selectedLanguage][field.question] || field.question;
+            }
+            
+            // Update UI
+            const questionElement = document.getElementById('currentQuestion');
+            questionElement.textContent = question;
+            questionElement.className = 'question-text ' + state.selectedLanguageClass;
+            
+            // Update answer display
+            const answerElement = document.getElementById('answerDisplay');
+            const currentAnswer = state.answers[field.id];
+            if (currentAnswer) {
+                answerElement.textContent = currentAnswer;
+            } else {
+                const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+                answerElement.textContent = translations['Your answer will appear here...'];
+            }
+            answerElement.className = 'answer-display ' + state.selectedLanguageClass;
+            
+            // Update progress
+            const progress = ((index + 1) / state.formFields.length) * 100;
+            document.getElementById('questionProgress').style.width = `${progress}%`;
+            
+            const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+            const progressText = translations['Question $1 of $2']
+                .replace('$1', index + 1)
+                .replace('$2', state.formFields.length);
+            document.getElementById('progressText').textContent = progressText;
+            
+            // Update button text for last question
+            if (index === state.formFields.length - 1) {
+                document.getElementById('nextQuestionBtn').textContent = `${translations.finish} →`;
+            } else {
+                document.getElementById('nextQuestionBtn').textContent = `${translations.nextQuestion} →`;
+            }
+        }
+
+        // Speech recognition setup
+        function setupSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                state.recognition = new SpeechRecognition();
+                
+                state.recognition.continuous = false;
+                state.recognition.interimResults = false;
+                state.recognition.maxAlternatives = 1;
+                
+                state.recognition.onstart = function() {
+                    state.isRecording = true;
+                    const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+                    document.getElementById('recordBtn').innerHTML = `<span>⏹️</span> ${translations.stop}`;
+                    document.getElementById('voiceStatus').textContent = translations.listening;
+                    document.getElementById('voiceStatus').className = 'voice-status recording';
+                };
+                
+                state.recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    const field = state.formFields[state.currentQuestionIndex];
+                    
+                    // Save answer
+                    state.answers[field.id] = transcript;
+                    
+                    // Update display
+                    const answerElement = document.getElementById('answerDisplay');
+                    answerElement.textContent = transcript;
+                    answerElement.className = 'answer-display ' + state.selectedLanguageClass;
+                    
+                    const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+                    document.getElementById('voiceStatus').textContent = translations.recorded;
+                    document.getElementById('voiceStatus').className = 'voice-status success';
+                };
+                
+                state.recognition.onerror = function(event) {
+                    console.error('Speech recognition error:', event.error);
+                    state.isRecording = false;
+                    const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+                    document.getElementById('recordBtn').innerHTML = `<span>🎤</span> ${translations.record}`;
+                    document.getElementById('voiceStatus').textContent = `${translations.error}: ${event.error}`;
+                    document.getElementById('voiceStatus').className = 'voice-status recording';
+                };
+                
+                state.recognition.onend = function() {
+                    state.isRecording = false;
+                    const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+                    document.getElementById('recordBtn').innerHTML = `<span>🎤</span> ${translations.record}`;
+                    if (document.getElementById('voiceStatus').className !== 'voice-status success') {
+                        document.getElementById('voiceStatus').textContent = translations.readyToRecord;
+                        document.getElementById('voiceStatus').className = 'voice-status';
+                    }
+                };
+                
+                // Setup record button
+                document.getElementById('recordBtn').addEventListener('click', function() {
+                    if (state.isRecording) {
+                        state.recognition.stop();
+                    } else {
+                        if (state.selectedLanguage) {
+                            state.recognition.lang = getLanguageCode(state.selectedLanguage);
+                        }
+                        state.recognition.start();
+                    }
+                });
+                
+                // Setup play question button
+                document.getElementById('playQuestionBtn').addEventListener('click', function() {
+                    playQuestion();
+                });
+                
+                // Setup next question button
+                document.getElementById('nextQuestionBtn').addEventListener('click', function() {
+                    nextQuestion();
+                });
+            } else {
+                // Speech recognition not supported
+                const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+                document.getElementById('recordBtn').disabled = true;
+                document.getElementById('recordBtn').innerHTML = '<span>🚫</span> Voice Not Supported';
+                document.getElementById('voiceStatus').textContent = 'Voice input not supported in this browser';
+            }
+        }
+
+        // Play question audio
+        function playQuestion() {
+            if ('speechSynthesis' in window) {
+                const field = state.formFields[state.currentQuestionIndex];
+                let question = field.question;
+                
+                if (state.selectedLanguage && languageTranslations[state.selectedLanguage]) {
+                    question = languageTranslations[state.selectedLanguage][field.question] || field.question;
+                }
+                
+                const utterance = new SpeechSynthesisUtterance(question);
+                
+                if (state.selectedLanguage) {
+                    utterance.lang = getLanguageCode(state.selectedLanguage);
+                }
+                
+                utterance.rate = 0.9;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+                
+                speechSynthesis.speak(utterance);
+                
+                const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+                document.getElementById('voiceStatus').textContent = translations.playing;
+                document.getElementById('voiceStatus').className = 'voice-status processing';
+                
+                utterance.onend = function() {
+                    document.getElementById('voiceStatus').textContent = translations.readyToRecord;
+                    document.getElementById('voiceStatus').className = 'voice-status';
+                };
+            } else {
+                alert('Text-to-speech not supported in this browser');
+            }
+        }
+
+        // Next question handler
+        function nextQuestion() {
+            const nextIndex = state.currentQuestionIndex + 1;
+            
+            if (nextIndex < state.formFields.length) {
+                setupQuestion(nextIndex);
+            } else {
+                // All questions answered, generate filled form
+                generateFilledForm();
+                goToStep(4);
+            }
+        }
+
+        // Generate filled form with answers
+        function generateFilledForm() {
+            const container = document.getElementById('filledFormContainer');
+            const img = document.getElementById('filledFormImage');
+            
+            // Set the original form image
+            img.src = state.formImageDataUrl;
+            
+            // Clear previous overlays
+            const overlays = container.querySelectorAll('.answer-overlay');
+            overlays.forEach(overlay => overlay.remove());
+            
+            // Create overlays for each answer
+            state.formFields.forEach(field => {
+                const answer = state.answers[field.id];
+                if (answer) {
+                    const overlay = document.createElement('div');
+                    overlay.className = 'answer-overlay';
+                    overlay.style.left = `${state.questionCoords[field.id].x}px`;
+                    overlay.style.top = `${state.questionCoords[field.id].y}px`;
+                    overlay.style.width = `${field.width}px`;
+                    overlay.style.height = `${field.height}px`;
+                    
+                    const text = document.createElement('div');
+                    text.className = 'answer-text ' + state.selectedLanguageClass;
+                    text.textContent = answer;
+                    text.style.left = '50%';
+                    text.style.top = '50%';
+                    text.style.color = getLanguageColor(state.selectedLanguage);
+                    text.style.fontSize = `${Math.min(16, field.height - 10)}px`;
+                    
+                    // Set direction for RTL languages
+                    if (state.selectedLanguage === 'ur') {
+                        text.style.direction = 'rtl';
+                        text.style.textAlign = 'right';
+                    }
+                    
+                    overlay.appendChild(text);
+                    container.appendChild(overlay);
+                }
+            });
+            
+            // Setup download button
+            const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+            document.getElementById('downloadBtn').textContent = `📥 ${translations.downloadForm}`;
+            document.getElementById('downloadBtn').onclick = downloadFilledForm;
+            
+            // Update fill another button
+            document.querySelector('.nav-btn.btn-primary').innerHTML = `🔄 ${translations.fillAnother}`;
+        }
+
+        // Download filled form
+        function downloadFilledForm() {
+            const container = document.getElementById('filledFormContainer');
+            const img = document.getElementById('filledFormImage');
+            
+            // Create a canvas to combine image and text
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas size to match form
+            canvas.width = container.offsetWidth;
+            canvas.height = container.offsetHeight;
+            
+            // Draw original form image
+            const formImg = new Image();
+            formImg.onload = function() {
+                // Calculate scaling factors
+                const scaleX = canvas.width / formImg.width;
+                const scaleY = canvas.height / formImg.height;
+                const scale = Math.min(scaleX, scaleY);
+                
+                // Draw image centered
+                const x = (canvas.width - formImg.width * scale) / 2;
+                const y = (canvas.height - formImg.height * scale) / 2;
+                ctx.drawImage(formImg, x, y, formImg.width * scale, formImg.height * scale);
+                
+                // Draw answers
+                ctx.font = `bold 16px ${getFontFamily(state.selectedLanguage)}`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                state.formFields.forEach(field => {
+                    const answer = state.answers[field.id];
+                    if (answer) {
+                        // Scale coordinates
+                        const scaledX = x + (field.x + field.width / 2) * scale;
+                        const scaledY = y + (field.y + field.height / 2) * scale;
+                        
+                        // Draw text with background for readability
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                        ctx.fillRect(
+                            scaledX - (field.width * scale) / 2,
+                            scaledY - (field.height * scale) / 2,
+                            field.width * scale,
+                            field.height * scale
+                        );
+                        
+                        // Draw answer text
+                        ctx.fillStyle = getLanguageColor(state.selectedLanguage);
+                        ctx.fillText(answer, scaledX, scaledY);
+                    }
+                });
+                
+                // Create download link
+                const link = document.createElement('a');
+                const translations = languageTranslations[state.selectedLanguage] || defaultTranslations;
+                const langName = translations.languageName || state.selectedLanguageName;
+                link.download = `filled_form_${langName}_${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            };
+            
+            formImg.src = state.formImageDataUrl;
+        }
+
+        // Helper functions
+        function getLanguageCode(lang) {
+            const codes = {
+                'hi': 'hi-IN',
+                'bn': 'bn-IN',
+                'te': 'te-IN',
+                'mr': 'mr-IN',
+                'ta': 'ta-IN',
+                'ur': 'ur-IN',
+                'gu': 'gu-IN',
+                'kn': 'kn-IN',
+                'ml': 'ml-IN',
+                'or': 'or-IN',
+                'pa': 'pa-IN',
+                'as': 'as-IN'
+            };
+            return codes[lang] || 'en-IN';
+        }
+
+        function getLanguageColor(lang) {
+            const colors = {
+                'hi': '#FF6B6B',
+                'bn': '#4ECDC4',
+                'te': '#45B7D1',
+                'mr': '#96CEB4',
+                'ta': '#FFD166',
+                'ur': '#C44569',
+                'gu': '#118AB2',
+                'kn': '#06D6A0',
+                'ml': '#EF476F',
+                'or': '#073B4C',
+                'pa': '#7209B7',
+                'as': '#3A86FF'
+            };
+            return colors[lang] || '#333';
+        }
+
+        function getFontFamily(lang) {
+            const fonts = {
+                'hi': 'Noto Sans Devanagari',
+                'bn': 'Noto Sans Bengali',
+                'te': 'Noto Sans Telugu',
+                'mr': 'Noto Sans Devanagari',
+                'ta': 'Noto Sans Tamil',
+                'ur': 'Noto Sans Arabic',
+                'gu': 'Noto Sans Gujarati',
+                'kn': 'Noto Sans Kannada',
+                'ml': 'Noto Sans Malayalam',
+                'or': 'Noto Sans Oriya',
+                'pa': 'Noto Sans Gurmukhi',
+                'as': 'Noto Sans Bengali'
+            };
+            return fonts[lang] || 'Arial';
+        }
+
+        // Step navigation
+        function goToStep(step) {
+            // Hide all steps
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            
+            // Show target step
+            document.getElementById(`step${step}`).classList.add('active');
+            
+            updateStepIndicators();
+            
+            // Update UI language when switching to step 3 or 4
+            if (step === 3 || step === 4) {
+                updateUILanguage();
+            }
+        }
+
+        function prevStep(currentStep) {
+            goToStep(currentStep - 1);
+        }
+
+        function updateStepIndicators() {
+            const steps = document.querySelectorAll('.step');
+            let activeStep = 1;
+            
+            steps.forEach((step, index) => {
+                if (step.classList.contains('active')) {
+                    activeStep = index + 1;
+                }
+            });
+            
+            document.querySelectorAll('.step-dot').forEach((dot, index) => {
+                dot.classList.remove('active', 'completed');
+                
+                if (index + 1 === activeStep) {
+                    dot.classList.add('active');
+                } else if (index + 1 < activeStep) {
+                    dot.classList.add('completed');
+                }
+            });
+        }
+
+        // Reset app
+        function resetApp() {
+            // Reset state
+            state.selectedLanguage = null;
+            state.selectedLanguageName = '';
+            state.selectedLanguageClass = '';
+            state.formImage = null;
+            state.formImageDataUrl = null;
+            state.formFields = [];
+            state.currentQuestionIndex = 0;
+            state.answers = {};
+            state.isRecording = false;
+            
+            // Reset UI
+            document.querySelectorAll('.language-btn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById('nextStep1').disabled = true;
+            
+            // Reset upload area with default text
+            document.getElementById('uploadArea').innerHTML = `
+                <div style="font-size: 4em">📁</div>
+                <h3 style="margin: 20px 0 10px;">Click or Drop Form Image Here</h3>
+                <p style="color: #666;">Supported: JPG, PNG, PDF, WEBP</p>
+                <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.pdf,.webp" style="display: none;">
+            `;
+            
+            document.getElementById('formPreview').style.display = 'none';
+            document.getElementById('nextStep2').disabled = true;
+            
+            // Reset step 3
+            document.getElementById('currentQuestion').textContent = 'What is your full name?';
+            document.getElementById('currentQuestion').className = 'question-text';
+            document.getElementById('answerDisplay').textContent = 'Your answer will appear here...';
+            document.getElementById('answerDisplay').className = 'answer-display';
+            document.getElementById('voiceStatus').textContent = 'Ready to record answer';
+            document.getElementById('voiceStatus').className = 'voice-status';
+            document.getElementById('questionProgress').style.width = '0%';
+            document.getElementById('progressText').textContent = 'Question 1 of 5';
+            document.getElementById('nextQuestionBtn').textContent = 'Next Question →';
+            
+            // Reset step 4
+            const container = document.getElementById('filledFormContainer');
+            const overlays = container.querySelectorAll('.answer-overlay');
+            overlays.forEach(overlay => overlay.remove());
+            
+            // Reset titles to English
+            document.getElementById('step2Title').textContent = '📄 Upload Form';
+            document.getElementById('step3Title').textContent = '🎤 Answer Questions';
+            document.getElementById('step4Title').textContent = '✅ Form Completed!';
+            document.getElementById('step4Subtitle').textContent = 'Your answers have been filled in the original form';
+            
+            // Setup file upload again
+            setupFileUpload();
+            
+            // Go to step 1
+            goToStep(1);
+        }
+
+        // Initialize app when DOM loads
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
